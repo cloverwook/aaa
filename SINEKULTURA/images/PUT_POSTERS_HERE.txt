@@ -1,0 +1,1 @@
+Place your movie poster JPG files in this folder. See README.txt for naming instructions.

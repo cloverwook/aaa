@@ -25,8 +25,10 @@ if (!currentMovie) {
 }
 
 function renderFilmReviews() {
-    var reviews = JSON.parse(localStorage.getItem("sineKulturaReviews") || "[]")
-        .filter(function (review) { return review.film === filmTitle; });
+    var allReviews = JSON.parse(localStorage.getItem("sineKulturaReviews") || "[]");
+    var reviews = allReviews.map(function (review, index) {
+        return { review: review, index: index };
+    }).filter(function (item) { return item.review.film === filmTitle; });
     var summary = document.getElementById("movieRatingSummary");
     var target = document.getElementById("movieReviews");
     if (!reviews.length) {
@@ -34,18 +36,32 @@ function renderFilmReviews() {
         target.innerHTML = '<p class="muted">No reviews yet. Be the first to review this film.</p>';
         return;
     }
-    var total = reviews.reduce(function (sum, review) { return sum + Number(review.rating); }, 0);
+    var total = reviews.reduce(function (sum, item) { return sum + Number(item.review.rating); }, 0);
     var average = total / reviews.length;
     summary.textContent = "★".repeat(Math.round(average)) + "☆".repeat(5 - Math.round(average)) +
         "  " + average.toFixed(1) + " / 5 (" + reviews.length + " reviews)";
-    target.innerHTML = reviews.slice().reverse().map(function (review) {
+    target.innerHTML = reviews.slice().reverse().map(function (item) {
+        var review = item.review;
         return `<article class="review-card">
             <div class="stars">${"★".repeat(Number(review.rating))}${"☆".repeat(5 - Number(review.rating))}</div>
             <small>By ${escapeHtml(review.name)}</small>
             <p>${escapeHtml(review.text)}</p>
+            <button type="button" class="review-delete-button" data-review-index="${item.index}">Delete Review</button>
         </article>`;
     }).join("");
 }
+
+document.getElementById("movieReviews").addEventListener("click", function (event) {
+    var button = event.target.closest(".review-delete-button");
+    if (!button) return;
+    if (!confirm("Are you sure you want to delete this review? This action cannot be undone.")) return;
+    var reviews = JSON.parse(localStorage.getItem("sineKulturaReviews") || "[]");
+    var index = Number(button.getAttribute("data-review-index"));
+    if (!Number.isInteger(index) || index < 0 || index >= reviews.length) return;
+    reviews.splice(index, 1);
+    localStorage.setItem("sineKulturaReviews", JSON.stringify(reviews));
+    renderFilmReviews();
+});
 
 if (currentMovie) {
     document.getElementById("detailReviewForm").addEventListener("submit", function (event) {
